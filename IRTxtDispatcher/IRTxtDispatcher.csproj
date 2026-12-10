@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<Authors>Amir Fahmideh</Authors>
-		<Description>.net standard library to support sending shoet message on implemented providers</Description>
+		<Description>.net standard library to support sending short message on implemented providers</Description>
 		<PackageProjectUrl>https://github.com/amirfahmideh/IRTxtDispatcher</PackageProjectUrl>
 		<PackageTags>SMS, IR, Short Message Service</PackageTags>
 		<EnablePackageValidation>true</EnablePackageValidation>
@@ -14,7 +14,7 @@
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	</PropertyGroup>
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -37,15 +37,15 @@
 		<None Include="icon.png" Pack="true" PackagePath="" />
 	</ItemGroup>
   	<ItemGroup>
-		<PackageReference Include="DotNet.ReproducibleBuilds" Version="1.1.1">
+		<PackageReference Include="DotNet.ReproducibleBuilds" Version="2.0.5">
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
 		<PackageReference Include="KavenegarDotNetCore" Version="1.0.7" />
-		<PackageReference Include="MinVer" Version="4.3.0">
+		<PackageReference Include="MinVer" Version="8.0.0">
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
-		<PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.0" />
+		<PackageReference Include="System.Configuration.ConfigurationManager" Version="11.0.1" />
 	</ItemGroup>
 </Project>
