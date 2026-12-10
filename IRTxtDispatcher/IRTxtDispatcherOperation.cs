@@ -17,4 +17,8 @@ public class IRTxtDispatcherOperation
     {
         return await operation.SendAsync(configuration, messages);
     }
+    public async Task<SendResult> SendTemplateAsync(TemplateSend message)
+    {
+        return await operation.SendTemplateAsync(configuration, message);
+    }
 }

@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using IPE.SmsIrClient;
+using IPE.SmsIrClient.Models.Requests;
 using IRTxtDispatcher.DTO;
 using IRTxtDispatcher.Interface;
 
@@ -35,11 +36,8 @@ public class SmsIrImpl : IOperation
         SmsIr api = new SmsIr(configuration.ApiKey);
         foreach (var message in messages)
         {
-            string mobile = message.Number?.Trim() ?? string.Empty;
-            if (mobile.Length == 11 && mobile.StartsWith("09", StringComparison.Ordinal))
-                mobile = mobile[1..];
-
-            if (mobile.Length != 10 || !mobile.StartsWith("9", StringComparison.Ordinal) || mobile.Any(c => c < '0' || c > '9'))
+            string mobile = NormalizeMobile(message.Number);
+            if (!IsValidMobile(mobile))
             {
                 sendingResults.Add(Failed(configuration, message, "MOBILE", "شماره موبایل معتبر نیست"));
                 continue;
@@ -86,6 +84,97 @@ public class SmsIrImpl : IOperation
             }
         }
         return sendingResults;
+    }
+
+    public async Task<SendResult> SendTemplateAsync(SendConfiguration configuration, TemplateSend message)
+    {
+        SendResult result = new SendResult
+        {
+            Number = message.Number ?? string.Empty,
+            Message = string.Empty,
+            LineNumber = string.Empty,
+            UniqueId = string.Empty,
+            ErrorCode = string.Empty,
+            ErrorTitle = string.Empty
+        };
+
+        if (string.IsNullOrWhiteSpace(configuration.ApiKey))
+        {
+            result.ErrorCode = "API_KEY";
+            result.ErrorTitle = "کلید API وارد نشده است";
+            return result;
+        }
+
+        string mobile = NormalizeMobile(message.Number);
+        if (!IsValidMobile(mobile))
+        {
+            result.ErrorCode = "MOBILE";
+            result.ErrorTitle = "شماره موبایل معتبر نیست";
+            return result;
+        }
+
+        if (message.TemplateId <= 0)
+        {
+            result.ErrorCode = "TEMPLATE_ID";
+            result.ErrorTitle = "شناسه قالب معتبر نیست";
+            return result;
+        }
+
+        if (message.Parameters == null || message.Parameters.Count == 0 ||
+            message.Parameters.Any(p => string.IsNullOrWhiteSpace(p.Key) || string.IsNullOrWhiteSpace(p.Value)))
+        {
+            result.ErrorCode = "PARAMETERS";
+            result.ErrorTitle = "پارامترهای قالب معتبر نیستند";
+            return result;
+        }
+
+        try
+        {
+            SmsIr api = new SmsIr(configuration.ApiKey);
+            var parameters = message.Parameters
+                .Select(p => new VerifySendParameter(p.Key, p.Value))
+                .ToArray();
+
+            var response = await api.VerifySendAsync(mobile, message.TemplateId, parameters);
+            if (response == null || response.Status != 1)
+            {
+                result.ErrorCode = response?.Status.ToString() ?? "NO_RESPONSE";
+                result.ErrorTitle = "درخواست ارسال پیامک قالب دار ناموفق بود";
+                return result;
+            }
+
+            if (response.Data == null || response.Data.MessageId <= 0)
+            {
+                result.ErrorCode = "NO_MESSAGE_ID";
+                result.ErrorTitle = "سرویس شناسه معتبر پیامک برنگرداند";
+                return result;
+            }
+
+            result.IsSuccess = true;
+            result.UniqueId = response.Data.MessageId.ToString(CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex)
+        {
+            result.ErrorCode = ex.GetType().Name;
+            result.ErrorTitle = "خطا در ارتباط یا ارسال پیامک";
+        }
+
+        return result;
+    }
+
+    private static string NormalizeMobile(string? number)
+    {
+        string mobile = number?.Trim() ?? string.Empty;
+        if (mobile.Length == 11 && mobile.StartsWith("09", StringComparison.Ordinal))
+            mobile = mobile[1..];
+
+        return mobile;
+    }
+
+    private static bool IsValidMobile(string mobile)
+    {
+        return mobile.Length == 10 && mobile.StartsWith("9", StringComparison.Ordinal)
+            && mobile.All(c => c >= '0' && c <= '9');
     }
 
     private static SendResult Failed(SendConfiguration configuration, Send message, string code, string title)
