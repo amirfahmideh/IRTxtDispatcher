@@ -1,4 +1,4 @@
-using IRTxtDispatcher.DTO;
+﻿using IRTxtDispatcher.DTO;
 using IRTxtDispatcher.Exceptions;
 using IRTxtDispatcher.Implementation;
 using IRTxtDispatcher.Interface;
@@ -11,6 +11,7 @@ internal class OperationFactory
         {
             SupportedImplementationType.NEGIN => new NeginImpl(),
             SupportedImplementationType.KAVENEGAR => new KavenegarImpl(),
+            SupportedImplementationType.SMSIR => new SmsIrImpl(),
             _ => throw new NotImplementException($"درگاه ارسال از نوع {supported} پیاده سازی نشده است"),
         };
     }
