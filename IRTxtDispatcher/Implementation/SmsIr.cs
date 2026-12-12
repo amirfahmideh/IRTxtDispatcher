@@ -3,6 +3,7 @@ using IPE.SmsIrClient;
 using IPE.SmsIrClient.Models.Requests;
 using IRTxtDispatcher.DTO;
 using IRTxtDispatcher.Interface;
+using VerifyResponse = IPE.SmsIrClient.Models.Results.SmsIrResult<IPE.SmsIrClient.Models.Results.VerifySendResult>;
 
 namespace IRTxtDispatcher.Implementation;
 
@@ -86,11 +87,35 @@ public class SmsIrImpl : IOperation
         return sendingResults;
     }
 
-    public async Task<SendResult> SendTemplateAsync(SendConfiguration configuration, TemplateSend message)
+    public Task<List<SendResult>> SendTemplateAsync(SendConfiguration configuration, List<TemplateSend> messages)
+    {
+        SmsIr? api = null;
+        return SendTemplateAsync(configuration, messages, (mobile, templateId, parameters) =>
+        {
+            api ??= new SmsIr(configuration.ApiKey!);
+            return api.VerifySendAsync(mobile, templateId, parameters);
+        });
+    }
+
+    internal async Task<List<SendResult>> SendTemplateAsync(SendConfiguration configuration, List<TemplateSend> messages,
+        Func<string, int, VerifySendParameter[], Task<VerifyResponse>> sendAsync)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(messages);
+
+        List<SendResult> results = [];
+        foreach (var message in messages)
+            results.Add(await SendTemplateMessageAsync(configuration, message, sendAsync));
+
+        return results;
+    }
+
+    private static async Task<SendResult> SendTemplateMessageAsync(SendConfiguration configuration, TemplateSend? message,
+        Func<string, int, VerifySendParameter[], Task<VerifyResponse>> sendAsync)
     {
         SendResult result = new SendResult
         {
-            Number = message.Number ?? string.Empty,
+            Number = message?.Number ?? string.Empty,
             Message = string.Empty,
             LineNumber = string.Empty,
             UniqueId = string.Empty,
@@ -105,6 +130,13 @@ public class SmsIrImpl : IOperation
             return result;
         }
 
+        if (message == null)
+        {
+            result.ErrorCode = "MESSAGE";
+            result.ErrorTitle = "پیامک قالب دار معتبر نیست";
+            return result;
+        }
+
         string mobile = NormalizeMobile(message.Number);
         if (!IsValidMobile(mobile))
         {
@@ -113,7 +145,7 @@ public class SmsIrImpl : IOperation
             return result;
         }
 
-        if (message.TemplateId <= 0)
+        if (!int.TryParse(message.TemplateId, NumberStyles.None, CultureInfo.InvariantCulture, out int templateId) || templateId <= 0)
         {
             result.ErrorCode = "TEMPLATE_ID";
             result.ErrorTitle = "شناسه قالب معتبر نیست";
@@ -130,12 +162,11 @@ public class SmsIrImpl : IOperation
 
         try
         {
-            SmsIr api = new SmsIr(configuration.ApiKey);
             var parameters = message.Parameters
                 .Select(p => new VerifySendParameter(p.Key, p.Value))
                 .ToArray();
 
-            var response = await api.VerifySendAsync(mobile, message.TemplateId, parameters);
+            var response = await sendAsync(mobile, templateId, parameters);
             if (response == null || response.Status != 1)
             {
                 result.ErrorCode = response?.Status.ToString() ?? "NO_RESPONSE";

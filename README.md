@@ -43,13 +43,19 @@ var operation = new IRTxtDispatcherOperation(
         ApiKey = Environment.GetEnvironmentVariable("SMSIR_API_KEY")
     });
 
-var result = await operation.SendTemplateAsync(new TemplateSend
+var results = await operation.SendTemplateAsync(new List<TemplateSend>
 {
-    Number = "09120000000",
-    TemplateId = 123456,
-    Parameters = new Dictionary<string, string>
+    new TemplateSend
     {
-        { "CODE", "123456" }
+        Number = "09120000000",
+        TemplateId = "123456",
+        Parameters = new Dictionary<string, string> { ["CODE"] = "123456" }
+    },
+    new TemplateSend
+    {
+        Number = "09120000001",
+        TemplateId = "123456",
+        Parameters = new Dictionary<string, string> { ["CODE"] = "654321" }
     }
 });
 ```
