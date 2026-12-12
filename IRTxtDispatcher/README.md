@@ -6,3 +6,50 @@
 
 - نگین ارتباط الماس
 - کاوه نگار
+- SMS.ir
+
+## SMS.ir
+
+### ارسال پیامک معمولی
+
+```csharp
+using IRTxtDispatcher;
+using IRTxtDispatcher.DTO;
+
+var operation = new IRTxtDispatcherOperation(
+    SupportedImplementationType.SMSIR,
+    new SendConfiguration
+    {
+        ApiKey = Environment.GetEnvironmentVariable("SMSIR_API_KEY"),
+        LineNumber = "YOUR_LINE_NUMBER"
+    });
+
+var results = await operation.SendAsync(new List<Send>
+{
+    new Send { Number = "09120000000", Message = "Test message" }
+});
+```
+
+### ارسال پیامک قالب‌دار
+
+```csharp
+using IRTxtDispatcher;
+using IRTxtDispatcher.DTO;
+
+var operation = new IRTxtDispatcherOperation(
+    SupportedImplementationType.SMSIR,
+    new SendConfiguration
+    {
+        ApiKey = Environment.GetEnvironmentVariable("SMSIR_API_KEY")
+    });
+
+var result = await operation.SendTemplateAsync(new TemplateSend
+{
+    Number = "09120000000",
+    TemplateId = 123456,
+    Parameters = new Dictionary<string, string>
+    {
+        { "CODE", "123456" }
+    }
+});
+```
