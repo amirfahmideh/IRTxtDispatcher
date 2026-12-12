@@ -47,18 +47,24 @@ public class SmsIrTests
         Assert.That(results[1].ErrorCode, Is.EqualTo("MESSAGE"));
     }
 
-    [TestCase(null, "09120000000", 1, "API_KEY")]
-    [TestCase("test-key", "123", 1, "MOBILE")]
-    [TestCase("test-key", "09120000000", 0, "TEMPLATE_ID")]
-    public async Task TemplateInvalidInput(string? apiKey, string number, int templateId, string errorCode)
+    [TestCase(null, "09120000000", "1", "API_KEY")]
+    [TestCase("test-key", "123", "1", "MOBILE")]
+    [TestCase("test-key", "09120000000", "0", "TEMPLATE_ID")]
+    public async Task TemplateInvalidInput(string? apiKey, string number, string templateId, string errorCode)
     {
         var operation = CreateOperation(apiKey);
-        var result = await operation.SendTemplateAsync(new TemplateSend
+        var results = await operation.SendTemplateAsync(new List<TemplateSend>
         {
-            Number = number,
-            TemplateId = templateId,
-            Parameters = new Dictionary<string, string> { ["CODE"] = "123456" }
+            new TemplateSend
+            {
+                Number = number,
+                TemplateId = templateId,
+                Parameters = new Dictionary<string, string> { ["CODE"] = "123456" }
+            }
         });
+
+        Assert.That(results.Count, Is.EqualTo(1));
+        var result = results[0];
 
         Assert.That(result.IsSuccess, Is.False);
         Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
@@ -71,12 +77,18 @@ public class SmsIrTests
     public async Task TemplateInvalidParameter(string name, string value)
     {
         var operation = CreateOperation("test-key");
-        var result = await operation.SendTemplateAsync(new TemplateSend
+        var results = await operation.SendTemplateAsync(new List<TemplateSend>
         {
-            Number = "09120000000",
-            TemplateId = 1,
-            Parameters = new Dictionary<string, string> { [name] = value }
+            new TemplateSend
+            {
+                Number = "09120000000",
+                TemplateId = "1",
+                Parameters = new Dictionary<string, string> { [name] = value }
+            }
         });
+
+        Assert.That(results.Count, Is.EqualTo(1));
+        var result = results[0];
 
         Assert.That(result.IsSuccess, Is.False);
         Assert.That(result.ErrorCode, Is.EqualTo("PARAMETERS"));
@@ -87,12 +99,18 @@ public class SmsIrTests
     public async Task TemplateWithoutParameters()
     {
         var operation = CreateOperation("test-key");
-        var result = await operation.SendTemplateAsync(new TemplateSend
+        var results = await operation.SendTemplateAsync(new List<TemplateSend>
         {
-            Number = "09120000000",
-            TemplateId = 1,
-            Parameters = new Dictionary<string, string>()
+            new TemplateSend
+            {
+                Number = "09120000000",
+                TemplateId = "1",
+                Parameters = new Dictionary<string, string>()
+            }
         });
+
+        Assert.That(results.Count, Is.EqualTo(1));
+        var result = results[0];
 
         Assert.That(result.IsSuccess, Is.False);
         Assert.That(result.ErrorCode, Is.EqualTo("PARAMETERS"));
@@ -105,11 +123,14 @@ public class SmsIrTests
         var operation = new IRTxtDispatcherOperation(provider, new SendConfiguration());
         await Assert.ThrowsAsync<NotSupportedException>(async () =>
         {
-            await operation.SendTemplateAsync(new TemplateSend
+            await operation.SendTemplateAsync(new List<TemplateSend>
             {
-                Number = "09120000000",
-                TemplateId = 1,
-                Parameters = new Dictionary<string, string> { ["CODE"] = "123456" }
+                new TemplateSend
+                {
+                    Number = "09120000000",
+                    TemplateId = "1",
+                    Parameters = new Dictionary<string, string> { ["CODE"] = "123456" }
+                }
             });
         });
     }
